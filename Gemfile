@@ -67,7 +67,7 @@ end
 gem 'tailwindcss-rails', '= 3.1.0'
 gem 'tailwindcss-ruby', '3.4.19'
 
-gem 'passwordless', '~> 1.8'
+gem 'passwordless', '~> 1.10'
 
 gem 'pundit', '~> 2.5'
 
@@ -79,7 +79,7 @@ gem 'down', '~> 6.0'
 
 gem 'faker', '~> 3.8'
 
-gem 'aws-sdk-s3', '~> 1.245', require: false
+gem 'aws-sdk-s3', '~> 1.246', require: false
 
 gem 'image_processing', '~> 2.2'
 
