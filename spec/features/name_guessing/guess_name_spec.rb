@@ -14,14 +14,14 @@ RSpec.describe('Guessing names') do
     expect(page).to have_text('Namen raten')
     fill_in 'Vorname oder Spitzname',	with: 'Foo'
     click_on 'Raten'
-    expect(page).to have_text('Leider falsch geraten! Das war Marit.')
+    expect(page).to have_text('Leider falsch geraten! Das war Uwe.')
   end
 
   scenario 'making a correct guess' do
     log_in_with_magic_link(users(:uwe))
     click_on 'Namen raten', visible: :hidden
     expect(page).to have_text('Namen raten')
-    fill_in 'Vorname oder Spitzname',	with: 'Marit'
+    fill_in 'Vorname oder Spitzname',	with: 'Uwe'
     click_on 'Raten'
     expect(page).to have_text('Richtig!')
   end
