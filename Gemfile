@@ -71,11 +71,11 @@ gem 'passwordless', '~> 1.10'
 
 gem 'pundit', '~> 2.5'
 
-gem 'rails-i18n', '~> 8.1.0'
+gem 'rails-i18n', '~> 8.1.2'
 
 gem 'icalendar', '~> 2.14'
 
-gem 'down', '~> 6.0'
+gem 'down', '~> 6.1'
 
 gem 'faker', '~> 3.8'
 
