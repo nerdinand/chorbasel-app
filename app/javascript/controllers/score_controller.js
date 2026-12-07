@@ -265,6 +265,12 @@ export default class extends Controller {
     this.trackswitchPlayerTarget.addEventListener('trackswitch-error', e => {
       console.error('TrackSwitch error:', e.detail);
     });
+    // Marker events fire when marker sequences are (re)created, e.g. while
+    // editing; remember the id and refresh the cached labels.
+    this.trackswitchPlayerTarget.addEventListener('trackswitch-markers', e => {
+      this.markerSequenceId = e.detail?.sequenceId
+      this.markerSegments = null
+    });
     loadTrackswitch()
     this.setupKeepaliveAudio()
   }
@@ -326,8 +332,60 @@ export default class extends Controller {
         audio.pause()
       }
 
+      this.refreshMarkerSegments(snapshot)
       this.updateMediaSession(playing, snapshot)
     }, 500)
+  }
+
+  // The lock screen title shows the segment marker covering the current
+  // position (e.g. "Song title – Chorus"). The labels come from the
+  // trackswitch marker sequences via getMarkersCsv; the app configures the
+  // segment sequence under the id "segments" with time/label columns
+  // (see ScoreHelper#segments_markers_config).
+  refreshMarkerSegments(snapshot) {
+    if (this.markerSegments || !snapshot?.isLoaded) return
+    const controller = this.trackswitchPlayerTarget?.controller
+    if (!controller?.getMarkersCsv) return
+
+    for (const sequenceId of ['segments', this.markerSequenceId]) {
+      if (!sequenceId) continue
+      try {
+        const parsed = Papa.parse(controller.getMarkersCsv(sequenceId), { header: true, dynamicTyping: true, skipEmptyLines: true })
+        const segments = parsed.data
+          .filter(row => Number.isFinite(row.time) && typeof row.label === 'string' && row.label.trim() !== '')
+          .map(row => ({ time: row.time, label: row.label.trim() }))
+          .sort((a, b) => a.time - b.time)
+        if (segments.length > 0) {
+          this.markerSegments = segments
+          return
+        }
+      } catch {
+        // Unknown sequence id - try the next candidate.
+      }
+    }
+  }
+
+  currentMarkerLabel(position) {
+    if (!this.markerSegments || position == null) return null
+
+    let label = null
+    for (const segment of this.markerSegments) {
+      if (segment.time <= position) label = segment.label
+      else break
+    }
+    return label
+  }
+
+  updateMetadataTitle(position) {
+    if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return
+
+    const baseTitle = this.mediaSessionBaseTitle ?? document.title
+    const label = this.currentMarkerLabel(position)
+    const title = label ? `${baseTitle} – ${label}` : baseTitle
+    if (title === this.lastMetadataTitle) return
+
+    this.lastMetadataTitle = title
+    navigator.mediaSession.metadata = new MediaMetadata({ title })
   }
 
   attachAudioStream(audio) {
@@ -365,15 +423,16 @@ export default class extends Controller {
     // Set after setPositionState: updating the state can reset the
     // playback state, which makes the lock screen scrubber misbehave.
     navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
+
+    this.updateMetadataTitle(snapshot?.state?.position)
   }
 
   setupMediaSessionControls() {
     if (this.mediaSessionWired || !('mediaSession' in navigator)) return
     this.mediaSessionWired = true
 
-    if (typeof MediaMetadata !== 'undefined') {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: document.title })
-    }
+    this.mediaSessionBaseTitle = document.title
+    this.updateMetadataTitle()
     this.registerMediaSessionActions()
   }
 
@@ -418,6 +477,8 @@ export default class extends Controller {
       try { navigator.mediaSession.setActionHandler(name, null) } catch {}
     }
     navigator.mediaSession.metadata = null
+    this.lastMetadataTitle = null
+    this.markerSegments = null
   }
 
   teardownKeepaliveAudio() {
