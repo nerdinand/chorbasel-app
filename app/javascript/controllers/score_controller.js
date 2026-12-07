@@ -16,6 +16,18 @@ const loadTrackswitch = () => {
   return import('trackswitch').then(m => m.defineTrackswitchDefaultElement())
 }
 
+// iOS suspends WebAudio (and therefore trackswitch playback) when the screen
+// locks, and it only grants lock-screen controls to media it considers
+// audible - a silent, quiet-volume <audio> element does not qualify. The fix
+// is to make an audio element the real output path: trackswitch's master gain
+// is rerouted through a MediaStreamAudioDestinationNode into a hidden audio
+// element (see setupKeepaliveAudio), so the element carries the actual audio,
+// keeps the media session open, and provides working lock-screen controls.
+const isIOS = () => {
+  const ua = navigator.userAgent
+  return /iPhone|iPod|iPad/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua))
+}
+
 class Measure { // This represents a measure in the expanded score, meaning only number and repetition combined are unique
   constructor(number, expandedNumber, domId, repetition, startSeconds) {
     this.number = number
@@ -254,6 +266,168 @@ export default class extends Controller {
       console.error('TrackSwitch error:', e.detail);
     });
     loadTrackswitch()
+    this.setupKeepaliveAudio()
+  }
+
+  trackswitchPlayerTargetDisconnected() {
+    this.teardownKeepaliveAudio()
+  }
+
+  // See the comment at isIOS(). The audio element created here becomes the
+  // only output path for trackswitch: its master gain is disconnected from
+  // the AudioContext destination and connected to a MediaStream destination
+  // that feeds this element. Because the element really plays the audio, iOS
+  // keeps the media session (and the AudioContext) alive across screen lock
+  // and attaches working controls to it. Play/pause/seek on those controls
+  // are forwarded to the trackswitch controller; forwarding is safe because
+  // controller.play()/pause() are no-ops when the state is already active.
+  setupKeepaliveAudio() {
+    if (this.keepaliveAudio || !isIOS()) return
+
+    const audio = document.createElement('audio')
+    audio.setAttribute('playsinline', 'playsinline')
+    audio.setAttribute('webkit-playsinline', 'playsinline')
+    this.keepaliveAudio = audio
+    document.body.appendChild(audio)
+
+    this.keepalivePlay = () => this.trackswitchPlayerTarget?.controller?.play?.()
+    this.keepalivePause = () => this.trackswitchPlayerTarget?.controller?.pause?.()
+    audio.addEventListener('play', this.keepalivePlay)
+    audio.addEventListener('pause', this.keepalivePause)
+
+    // First play() must happen inside a user gesture to unlock the element;
+    // piggyback on any touch of the player (play button, waveform, ...).
+    this.keepaliveUnlock = () => {
+      if (audio.paused && audio.srcObject) audio.play().catch(() => {})
+    }
+    this.trackswitchPlayerTarget.addEventListener('pointerdown', this.keepaliveUnlock, { capture: true })
+
+    this.setupMediaSessionControls()
+
+    this.keepaliveTimer = setInterval(() => {
+      const snapshot = this.trackswitchPlayerTarget?.controller?.getState?.()
+      const playing = !!snapshot?.state?.playing
+
+      if (!this.keepaliveStream && snapshot?.isLoaded) {
+        this.attachAudioStream(audio)
+      }
+
+      if (playing && audio.paused) {
+        audio.play().catch(() => {})
+      } else if (!playing && this.keepaliveReachedEnd(snapshot) && !audio.paused) {
+        // Only stop the element when playback finished. While the trackswitch
+        // player is merely paused, the element keeps the session open so the
+        // lock screen controls stay available for resuming.
+        audio.pause()
+      }
+
+      this.updateMediaSession(playing, snapshot)
+    }, 500)
+  }
+
+  attachAudioStream(audio) {
+    const engine = this.trackswitchPlayerTarget?.controller?.audioEngine
+    const context = engine?.getContext?.()
+    const masterGain = engine?.gainNodeVolume
+    if (!context || !masterGain) return
+
+    try {
+      const streamDestination = context.createMediaStreamDestination()
+      masterGain.disconnect(context.destination)
+      masterGain.connect(streamDestination)
+      audio.srcObject = streamDestination.stream
+      this.keepaliveStream = streamDestination
+    } catch (error) {
+      console.error('Could not route player audio through a media element:', error)
+    }
+  }
+
+  keepaliveReachedEnd(snapshot) {
+    const duration = snapshot?.longestDuration
+    return duration > 0 && snapshot.state.position >= duration - 0.05
+  }
+
+  updateMediaSession(playing, snapshot) {
+    if (!('mediaSession' in navigator)) return
+
+    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
+
+    const duration = snapshot?.longestDuration
+    if (duration > 0) {
+      const position = Math.min(Math.max(snapshot.state.position ?? 0, 0), duration)
+      try {
+        navigator.mediaSession.setPositionState({ duration, playbackRate: 1, position })
+      } catch {}
+    }
+  }
+
+  setupMediaSessionControls() {
+    if (this.mediaSessionWired || !('mediaSession' in navigator)) return
+    this.mediaSessionWired = true
+
+    if (typeof MediaMetadata !== 'undefined') {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: document.title })
+    }
+
+    const setHandler = (name, handler) => {
+      try { navigator.mediaSession.setActionHandler(name, handler) } catch {}
+    }
+    // Registering a handler disables the OS default action, so each handler
+    // drives the audio element itself; the element's play/pause events then
+    // forward the state change to the trackswitch controller.
+    setHandler('play', () => {
+      this.keepaliveAudio?.play().catch(() => {})
+    })
+    setHandler('pause', () => {
+      this.keepaliveAudio?.pause()
+    })
+    setHandler('seekto', (details) => {
+      if (details?.seekTime != null) this.trackswitchPlayerTarget?.controller?.seekTo?.(details.seekTime)
+    })
+    setHandler('seekbackward', (details) => {
+      this.trackswitchPlayerTarget?.controller?.seekRelative?.(-(details?.seekOffset ?? 10))
+    })
+    setHandler('seekforward', (details) => {
+      this.trackswitchPlayerTarget?.controller?.seekRelative?.(details?.seekOffset ?? 10)
+    })
+  }
+
+  teardownMediaSessionControls() {
+    if (!this.mediaSessionWired || !('mediaSession' in navigator)) return
+    this.mediaSessionWired = false
+
+    for (const name of ['play', 'pause', 'seekto', 'seekbackward', 'seekforward']) {
+      try { navigator.mediaSession.setActionHandler(name, null) } catch {}
+    }
+    navigator.mediaSession.metadata = null
+  }
+
+  teardownKeepaliveAudio() {
+    if (this.keepaliveTimer) {
+      clearInterval(this.keepaliveTimer)
+      this.keepaliveTimer = null
+    }
+    if (this.keepaliveUnlock) {
+      this.trackswitchPlayerTarget?.removeEventListener('pointerdown', this.keepaliveUnlock, { capture: true })
+      this.keepaliveUnlock = null
+    }
+    if (this.keepaliveAudio) {
+      this.keepaliveAudio.removeEventListener('play', this.keepalivePlay)
+      this.keepaliveAudio.removeEventListener('pause', this.keepalivePause)
+      this.keepaliveAudio.pause()
+      this.keepaliveAudio.srcObject = null
+      this.keepaliveAudio.remove()
+      this.keepaliveAudio = null
+    }
+    if (this.keepaliveStream) {
+      try { this.keepaliveStream.disconnect() } catch {}
+      this.keepaliveStream = null
+    }
+    this.teardownMediaSessionControls()
+  }
+
+  disconnect() {
+    this.teardownKeepaliveAudio()
   }
 
   hidePlayingMeasures() {
