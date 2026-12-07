@@ -294,6 +294,11 @@ export default class extends Controller {
     this.keepalivePause = () => this.trackswitchPlayerTarget?.controller?.pause?.()
     audio.addEventListener('play', this.keepalivePlay)
     audio.addEventListener('pause', this.keepalivePause)
+    // WebKit only creates its remote-command listener once an element has an
+    // active media session, and setActionHandler calls made before that are
+    // silently dropped. Re-registering on every playing event is idempotent
+    // and ensures the lock screen learns about our handlers.
+    audio.addEventListener('playing', this.keepalivePlaying = () => this.registerMediaSessionActions())
 
     // First play() must happen inside a user gesture to unlock the element;
     // piggyback on any touch of the player (play button, waveform, ...).
@@ -350,8 +355,6 @@ export default class extends Controller {
   updateMediaSession(playing, snapshot) {
     if (!('mediaSession' in navigator)) return
 
-    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
-
     const duration = snapshot?.longestDuration
     if (duration > 0) {
       const position = Math.min(Math.max(snapshot.state.position ?? 0, 0), duration)
@@ -359,6 +362,9 @@ export default class extends Controller {
         navigator.mediaSession.setPositionState({ duration, playbackRate: 1, position })
       } catch {}
     }
+    // Set after setPositionState: updating the state can reset the
+    // playback state, which makes the lock screen scrubber misbehave.
+    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
   }
 
   setupMediaSessionControls() {
@@ -368,6 +374,11 @@ export default class extends Controller {
     if (typeof MediaMetadata !== 'undefined') {
       navigator.mediaSession.metadata = new MediaMetadata({ title: document.title })
     }
+    this.registerMediaSessionActions()
+  }
+
+  registerMediaSessionActions() {
+    if (!('mediaSession' in navigator)) return
 
     const setHandler = (name, handler) => {
       try { navigator.mediaSession.setActionHandler(name, handler) } catch {}
@@ -381,22 +392,29 @@ export default class extends Controller {
     setHandler('pause', () => {
       this.keepaliveAudio?.pause()
     })
+    // Map lock screen skip buttons to the trackswitch marker navigation, the
+    // same navigation the in-page previous/next marker buttons use (0 and the
+    // end of the piece act as boundary markers).
+    setHandler('previoustrack', () => {
+      this.trackswitchPlayerTarget?.controller?.seekToAdjacentMarker?.('previous')
+    })
+    setHandler('nexttrack', () => {
+      this.trackswitchPlayerTarget?.controller?.seekToAdjacentMarker?.('next')
+    })
     setHandler('seekto', (details) => {
       if (details?.seekTime != null) this.trackswitchPlayerTarget?.controller?.seekTo?.(details.seekTime)
     })
-    setHandler('seekbackward', (details) => {
-      this.trackswitchPlayerTarget?.controller?.seekRelative?.(-(details?.seekOffset ?? 10))
-    })
-    setHandler('seekforward', (details) => {
-      this.trackswitchPlayerTarget?.controller?.seekRelative?.(details?.seekOffset ?? 10)
-    })
+    // Explicitly clear the skip handlers: with neither set, the OS keeps its
+    // own skip buttons from taking the place of the next/previous buttons.
+    setHandler('seekbackward', null)
+    setHandler('seekforward', null)
   }
 
   teardownMediaSessionControls() {
     if (!this.mediaSessionWired || !('mediaSession' in navigator)) return
     this.mediaSessionWired = false
 
-    for (const name of ['play', 'pause', 'seekto', 'seekbackward', 'seekforward']) {
+    for (const name of ['play', 'pause', 'previoustrack', 'nexttrack', 'seekto', 'seekbackward', 'seekforward']) {
       try { navigator.mediaSession.setActionHandler(name, null) } catch {}
     }
     navigator.mediaSession.metadata = null
@@ -414,6 +432,7 @@ export default class extends Controller {
     if (this.keepaliveAudio) {
       this.keepaliveAudio.removeEventListener('play', this.keepalivePlay)
       this.keepaliveAudio.removeEventListener('pause', this.keepalivePause)
+      this.keepaliveAudio.removeEventListener('playing', this.keepalivePlaying)
       this.keepaliveAudio.pause()
       this.keepaliveAudio.srcObject = null
       this.keepaliveAudio.remove()
