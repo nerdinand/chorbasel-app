@@ -360,6 +360,7 @@ de:
       feedback: Feedback
       google_drive: Google Drive
       infopoint: Infopoint
+      pitch_please: Pitch Please
       user_manual: Bedienungsanleitung
       website: Website
     navbar:
@@ -384,6 +385,25 @@ de:
       explanation: Wie heisst diese:r Mitsänger:in? Sowohl Vorname als auch Spitzname (wenn vorhanden) zählen.
     new:
       title: Namen raten
+  pitch_pleases:
+    show:
+      audiation:
+        explanation: Spiele das klingende A (A4, 440Hz) ab. Leite daraus innerlich die gezeigte Note ab. Prüfe dich anschliessend, indem du die gezeigte Note abspielen lässt.
+        heading: Audiation
+        next_note: Nächste Note
+        play_note: Gezeigte Note abspielen
+        play_reference: Klingendes A abspielen
+        revealed: Das war %{note}.
+      bass_clef: Bassschlüssel
+      error: Die Notendarstellung konnte nicht geladen werden.
+      note_reading:
+        correct: Richtig!
+        explanation: Welche Note ist dargestellt?
+        heading: Noten lesen
+        score: "%{correct}/%{total} richtig"
+        wrong: Leider falsch. Das war %{note}.
+      title: Pitch Please
+      treble_clef: Violinschlüssel
   profiles:
     index:
       subtitle: Wer singt alles im Chor?
