@@ -79,9 +79,9 @@ gem 'down', '~> 6.1'
 
 gem 'faker', '~> 3.8'
 
-gem 'aws-sdk-s3', '~> 1.246', require: false
+gem 'aws-sdk-s3', '~> 1.247', require: false
 
-gem 'image_processing', '~> 2.2'
+gem 'image_processing', '~> 2.3'
 
 gem 'chartkick', '~> 5.3'
 
@@ -99,7 +99,7 @@ gem 'mission_control-jobs', '~> 1.3'
 
 gem 'ruby-vips', '~> 2.3'
 
-gem 'google-apis-drive_v3', '~> 0.89.0'
+gem 'google-apis-drive_v3', '~> 0.90.0'
 
 gem 'icalendar-recurrence', '~> 1.2'
 
