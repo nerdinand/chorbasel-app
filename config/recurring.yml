@@ -2,9 +2,11 @@ production:
   calendar_sync:
     class: CalendarSyncJob
     schedule: every day at 2am
+
   bundle_download_cleanup:
     class: SongMediaBundleDownloadCleanupJob
     schedule: every day at 2am
-  calendar_sync:
+
+  song_media_storage_update:
     class: SongMediaStorageUpdateJob
     schedule: every day at 3am
