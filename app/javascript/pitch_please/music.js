@@ -51,8 +51,13 @@ export class Note {
     return this.octave * LETTERS.length + LETTERS.indexOf(this.letter)
   }
 
+  // Helmholtz notation: c′ = C4 (middle C), c = C3, C = C2, C, = C1.
   get label() {
-    return this.letter.toUpperCase() + this.octave
+    const PRIME = '′'
+    if (this.octave >= 3) {
+      return this.letter + PRIME.repeat(this.octave - 3)
+    }
+    return this.letter.toUpperCase() + ','.repeat(2 - this.octave)
   }
 
   // Concert pitch in Hz, with A4 at 440 Hz.
