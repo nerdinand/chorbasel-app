@@ -77,6 +77,8 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength
 
     resource :search, only: :show
 
+    resource :pitch_please, only: :show
+
     mount MissionControl::Jobs::Engine, at: '/jobs'
   end
 

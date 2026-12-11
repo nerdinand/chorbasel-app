@@ -1,0 +1,104 @@
+<% content_for(:title, t('.title')) %>
+
+<h2 class="mb-2"><%= t('.note_reading.heading') %></h2>
+<p class="mb-6">
+  <%= t('.note_reading.explanation') %>
+</p>
+
+<div
+  data-controller="pitch-please-note-reading"
+  data-pitch-please-note-reading-treble-low-value="C4"
+  data-pitch-please-note-reading-treble-high-value="A5"
+  data-pitch-please-note-reading-bass-low-value="E2"
+  data-pitch-please-note-reading-bass-high-value="C4"
+  data-pitch-please-note-reading-option-count-value="4"
+  data-pitch-please-note-reading-correct-template-value="<%= t('.note_reading.correct') %>"
+  data-pitch-please-note-reading-wrong-template-value="<%= t('.note_reading.wrong') %>"
+  data-pitch-please-note-reading-score-template-value="<%= t('.note_reading.score') %>"
+  data-pitch-please-note-reading-error-template-value="<%= t('.error') %>"
+>
+  <div class="mb-8 flex flex-wrap gap-x-8 gap-y-2">
+    <label class="flex items-center gap-2">
+      <%= radio_button_tag :note_reading_clef, 'treble', true, data: { pitch_please_note_reading_target: 'clefOption', action: 'change->pitch-please-note-reading#clefChanged' } %>
+      <%= t('.treble_clef') %>
+    </label>
+    <label class="flex items-center gap-2">
+      <%= radio_button_tag :note_reading_clef, 'bass', false, data: { pitch_please_note_reading_target: 'clefOption', action: 'change->pitch-please-note-reading#clefChanged' } %>
+      <%= t('.bass_clef') %>
+    </label>
+  </div>
+
+  <div class="flex flex-col gap-8 md:flex-row md:items-center md:gap-12">
+    <div data-pitch-please-note-reading-target="score" class="pitch-please-score w-full max-w-[26rem]"></div>
+
+    <div class="md:flex-1">
+      <p data-pitch-please-note-reading-target="feedback" class="min-h-[1.75rem] font-semibold" aria-live="polite"></p>
+
+      <div data-pitch-please-note-reading-target="options" class="grid max-w-[18rem] grid-cols-2 gap-3"></div>
+
+      <p data-pitch-please-note-reading-target="scoreDisplay" class="mt-4 text-sm text-muted"></p>
+    </div>
+  </div>
+</div>
+
+<h2 class="mb-2 mt-16"><%= t('.audiation.heading') %></h2>
+<p class="mb-6">
+  <%= t('.audiation.explanation') %>
+</p>
+
+<div
+  data-controller="pitch-please-audiation"
+  data-pitch-please-audiation-treble-low-value="C4"
+  data-pitch-please-audiation-treble-high-value="A5"
+  data-pitch-please-audiation-bass-low-value="E2"
+  data-pitch-please-audiation-bass-high-value="C4"
+  data-pitch-please-audiation-revealed-template-value="<%= t('.audiation.revealed') %>"
+  data-pitch-please-audiation-error-template-value="<%= t('.error') %>"
+>
+  <div class="mb-8 flex flex-wrap gap-x-8 gap-y-2">
+    <label class="flex items-center gap-2">
+      <%= radio_button_tag :audiation_clef, 'treble', true, data: { pitch_please_audiation_target: 'clefOption', action: 'change->pitch-please-audiation#clefChanged' } %>
+      <%= t('.treble_clef') %>
+    </label>
+    <label class="flex items-center gap-2">
+      <%= radio_button_tag :audiation_clef, 'bass', false, data: { pitch_please_audiation_target: 'clefOption', action: 'change->pitch-please-audiation#clefChanged' } %>
+      <%= t('.bass_clef') %>
+    </label>
+  </div>
+
+  <div class="flex flex-col gap-8 md:flex-row md:items-center md:gap-12">
+    <div data-pitch-please-audiation-target="score" class="pitch-please-score w-full max-w-[26rem]"></div>
+
+    <div class="md:flex-1">
+      <p data-pitch-please-audiation-target="feedback" class="min-h-[1.75rem] font-semibold" aria-live="polite"></p>
+
+      <div class="flex max-w-[18rem] flex-col gap-3">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-action="click->pitch-please-audiation#playReference"
+        >
+          <%= tabler_icon(:volume) %><%= t('.audiation.play_reference') %>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-action="click->pitch-please-audiation#playAnswer"
+        >
+          <%= tabler_icon(:note) %><%= t('.audiation.play_note') %>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-pitch-please-audiation-target="nextNote"
+          data-action="click->pitch-please-audiation#nextNote"
+          disabled
+        >
+          <%= tabler_icon(:'arrow-right') %><%= t('.audiation.next_note') %>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
