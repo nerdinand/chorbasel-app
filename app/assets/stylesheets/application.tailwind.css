@@ -10,6 +10,7 @@
 @import url("_attendance.css");
 @import url("_user.css");
 @import url("_score.css");
+@import url("_pitch_please.css");
 
 @tailwind base;
 @tailwind components;
