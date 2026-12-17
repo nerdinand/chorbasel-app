@@ -89,7 +89,7 @@ gem 'tabler_icons', '~> 0.1.1'
 
 gem 'spreadsheet_architect', '~> 5.1'
 
-gem 'litestream', '~> 0.16.1'
+gem 'litestream', '~> 0.16.2'
 
 gem 'positioning', '~> 0.5.0'
 
@@ -99,7 +99,7 @@ gem 'mission_control-jobs', '~> 1.3'
 
 gem 'ruby-vips', '~> 2.3'
 
-gem 'google-apis-drive_v3', '~> 0.91.0'
+gem 'google-apis-drive_v3', '~> 0.92.0'
 
 gem 'icalendar-recurrence', '~> 1.2'
 
