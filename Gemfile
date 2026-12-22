@@ -26,7 +26,7 @@ gem 'solid_queue', '~> 1.7'
 gem 'bootsnap', require: false
 
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
-gem 'kamal', '~> 2.12', require: false
+gem 'kamal', '~> 2.13', require: false
 
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem 'thruster', require: false
@@ -79,7 +79,7 @@ gem 'down', '~> 6.1'
 
 gem 'faker', '~> 3.8'
 
-gem 'aws-sdk-s3', '~> 1.247', require: false
+gem 'aws-sdk-s3', '~> 1.249', require: false
 
 gem 'image_processing', '~> 2.3'
 
@@ -89,9 +89,9 @@ gem 'tabler_icons', '~> 0.1.1'
 
 gem 'spreadsheet_architect', '~> 5.1'
 
-gem 'litestream', '~> 0.16.1'
+gem 'litestream', '~> 0.17.0'
 
-gem 'positioning', '~> 0.5.0'
+gem 'positioning', '~> 0.5.1'
 
 gem 'browser', '~> 6.2'
 
@@ -99,7 +99,7 @@ gem 'mission_control-jobs', '~> 1.3'
 
 gem 'ruby-vips', '~> 2.3'
 
-gem 'google-apis-drive_v3', '~> 0.91.0'
+gem 'google-apis-drive_v3', '~> 0.92.0'
 
 gem 'icalendar-recurrence', '~> 1.2'
 
